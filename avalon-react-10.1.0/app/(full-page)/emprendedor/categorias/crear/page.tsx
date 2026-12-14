@@ -10,26 +10,43 @@ import { InputSwitch } from 'primereact/inputswitch';
 import { Toast } from 'primereact/toast';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { Divider } from 'primereact/divider';
+import { Message } from 'primereact/message';
 import categoriasEmpresasService, { CategoriaRequest } from '../../../../../services/categoriasEmpresasService';
 import authService from '../../../../../services/authService';
+import {
+    MAX_SOLICITUDES_PENDIENTES,
+    contarSolicitudesPendientes
+} from '../../../../../services/categoriaAprobacion';
 
 const CrearCategoriaPage: React.FC = () => {
     const router = useRouter();
     const toast = useRef<Toast>(null);
     const [isAdmin, setIsAdmin] = useState(false);
+    const [isEmprendedor, setIsEmprendedor] = useState(false);
     const [authChecked, setAuthChecked] = useState(false);
+    const [pendientesCount, setPendientesCount] = useState(0);
 
     useEffect(() => {
         const admin = authService.isAdmin();
+        const emp = authService.hasRole('ROLE_EMP') && !admin;
         setIsAdmin(admin);
+        setIsEmprendedor(emp);
         setAuthChecked(true);
 
-        if (!admin) {
+        if (!admin && !emp) {
             router.replace('/emprendedor/categorias');
+            return;
+        }
+
+        if (emp) {
+            categoriasEmpresasService.obtenerMisSolicitudesCategorias().then((res) => {
+                if (res.success && res.data) {
+                    setPendientesCount(contarSolicitudesPendientes(res.data));
+                }
+            });
         }
     }, [router]);
 
-    // Estados del formulario
     const [formData, setFormData] = useState<CategoriaRequest>({
         nombre: '',
         descripcion: '',
@@ -39,15 +56,14 @@ const CrearCategoriaPage: React.FC = () => {
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [loading, setLoading] = useState(false);
 
-    // Validar formulario
     const validateForm = (): boolean => {
         const newErrors: Record<string, string> = {};
 
         if (!formData.nombre.trim()) {
             newErrors.nombre = 'El nombre es obligatorio';
-        } else if (formData.nombre.length < 3) {
+        } else if (formData.nombre.trim().length < 3) {
             newErrors.nombre = 'El nombre debe tener al menos 3 caracteres';
-        } else if (formData.nombre.length > 100) {
+        } else if (formData.nombre.trim().length > 100) {
             newErrors.nombre = 'El nombre no puede exceder 100 caracteres';
         }
 
@@ -59,14 +75,12 @@ const CrearCategoriaPage: React.FC = () => {
         return Object.keys(newErrors).length === 0;
     };
 
-    // Manejar cambios en el formulario
     const handleInputChange = (field: keyof CategoriaRequest, value: any) => {
         setFormData(prev => ({
             ...prev,
             [field]: value
         }));
-        
-        // Limpiar error del campo cuando el usuario escribe
+
         if (errors[field]) {
             setErrors(prev => ({
                 ...prev,
@@ -75,10 +89,21 @@ const CrearCategoriaPage: React.FC = () => {
         }
     };
 
-    // Crear categoría
+    const limiteAlcanzado = isEmprendedor && pendientesCount >= MAX_SOLICITUDES_PENDIENTES;
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        
+
+        if (limiteAlcanzado) {
+            toast.current?.show({
+                severity: 'warn',
+                summary: 'Límite alcanzado',
+                detail: `Ya tienes ${MAX_SOLICITUDES_PENDIENTES} solicitudes pendientes de aprobación.`,
+                life: 4000
+            });
+            return;
+        }
+
         if (!validateForm()) {
             toast.current?.show({
                 severity: 'warn',
@@ -91,18 +116,23 @@ const CrearCategoriaPage: React.FC = () => {
 
         setLoading(true);
         try {
-            console.log('📤 Creando categoría:', formData);
-            const response = await categoriasEmpresasService.crearCategoria(formData);
+            const response = isAdmin
+                ? await categoriasEmpresasService.crearCategoria(formData)
+                : await categoriasEmpresasService.solicitarCategoria({
+                    nombre: formData.nombre,
+                    descripcion: formData.descripcion
+                });
 
             if (response.success) {
                 toast.current?.show({
                     severity: 'success',
-                    summary: 'Éxito',
-                    detail: 'Categoría creada exitosamente',
+                    summary: isAdmin ? 'Éxito' : 'Solicitud enviada',
+                    detail: isAdmin
+                        ? 'Categoría creada exitosamente'
+                        : 'Tu categoría quedó en estado PENDIENTE de aprobación por el administrador',
                     life: 3000
                 });
-                
-                // Redirigir después de un breve delay
+
                 setTimeout(() => {
                     router.push('/emprendedor/categorias');
                 }, 1500);
@@ -110,12 +140,12 @@ const CrearCategoriaPage: React.FC = () => {
                 toast.current?.show({
                     severity: 'error',
                     summary: 'Error',
-                    detail: response.message || 'Error creando categoría',
-                    life: 3000
+                    detail: response.message || 'Error al registrar la categoría',
+                    life: 4000
                 });
             }
         } catch (error) {
-            console.error('❌ Error creando categoría:', error);
+            console.error('❌ Error registrando categoría:', error);
             toast.current?.show({
                 severity: 'error',
                 summary: 'Error',
@@ -127,14 +157,11 @@ const CrearCategoriaPage: React.FC = () => {
         }
     };
 
-    // Cancelar y volver
     const handleCancel = () => {
         router.push('/emprendedor/categorias');
     };
 
-    // La guarda va DESPUÉS de todos los hooks (reglas de hooks de React). Hasta comprobar la sesión en el
-    // navegador no se renderiza nada, así el HTML del servidor y el primer render del cliente coinciden.
-    if (!authChecked || !isAdmin) {
+    if (!authChecked || (!isAdmin && !isEmprendedor)) {
         return null;
     }
 
@@ -153,13 +180,27 @@ const CrearCategoriaPage: React.FC = () => {
                     />
                     <h1 className="text-3xl font-bold text-900 m-0">
                         <i className="pi pi-plus text-primary mr-3"></i>
-                        Nueva Categoría
+                        {isAdmin ? 'Nueva Categoría' : 'Solicitar Categoría'}
                     </h1>
                 </div>
                 <p className="text-600 text-lg ml-6">
-                    Crea una nueva categoría para organizar tus productos
+                    {isAdmin
+                        ? 'Crea una nueva categoría aprobada para organizar los productos'
+                        : 'Propón una nueva categoría para que el administrador la revise y publique en el catálogo'}
                 </p>
             </div>
+
+            {isEmprendedor && (
+                <Message
+                    severity={limiteAlcanzado ? 'warn' : 'info'}
+                    className="mb-4 w-full"
+                    text={
+                        limiteAlcanzado
+                            ? `Alcanzaste el máximo de ${MAX_SOLICITUDES_PENDIENTES} solicitudes pendientes simultáneas (${pendientesCount}/${MAX_SOLICITUDES_PENDIENTES}).`
+                            : `Quedará pendiente de revisión del administrador antes de aparecer en el catálogo público. Solicitudes pendientes actuales: ${pendientesCount}/${MAX_SOLICITUDES_PENDIENTES}.`
+                    }
+                />
+            )}
 
             {/* Formulario */}
             <div className="grid">
@@ -179,6 +220,7 @@ const CrearCategoriaPage: React.FC = () => {
                                         placeholder="Ingresa el nombre de la categoría"
                                         className={`w-full ${errors.nombre ? 'p-invalid' : ''}`}
                                         maxLength={100}
+                                        disabled={limiteAlcanzado}
                                     />
                                     {errors.nombre && (
                                         <small className="p-error block mt-1">{errors.nombre}</small>
@@ -201,6 +243,7 @@ const CrearCategoriaPage: React.FC = () => {
                                         className={`w-full ${errors.descripcion ? 'p-invalid' : ''}`}
                                         rows={4}
                                         maxLength={250}
+                                        disabled={limiteAlcanzado}
                                     />
                                     {errors.descripcion && (
                                         <small className="p-error block mt-1">{errors.descripcion}</small>
@@ -210,25 +253,27 @@ const CrearCategoriaPage: React.FC = () => {
                                     </small>
                                 </div>
 
-                                {/* Estado */}
-                                <div className="col-12">
-                                    <label htmlFor="activo" className="block text-900 font-medium mb-2">
-                                        Estado
-                                    </label>
-                                    <div className="flex align-items-center gap-2">
-                                        <InputSwitch
-                                            id="activo"
-                                            checked={formData.activo || false}
-                                            onChange={(e) => handleInputChange('activo', e.value)}
-                                        />
-                                        <span className="text-600">
-                                            {formData.activo ? 'Activo' : 'Inactivo'}
-                                        </span>
+                                {/* Estado visible solo para administrador */}
+                                {isAdmin && (
+                                    <div className="col-12">
+                                        <label htmlFor="activo" className="block text-900 font-medium mb-2">
+                                            Estado
+                                        </label>
+                                        <div className="flex align-items-center gap-2">
+                                            <InputSwitch
+                                                id="activo"
+                                                checked={formData.activo || false}
+                                                onChange={(e) => handleInputChange('activo', e.value)}
+                                            />
+                                            <span className="text-600">
+                                                {formData.activo ? 'Activo' : 'Inactivo'}
+                                            </span>
+                                        </div>
+                                        <small className="text-600 block mt-1">
+                                            Las categorías inactivas no se mostrarán en la tienda
+                                        </small>
                                     </div>
-                                    <small className="text-600 block mt-1">
-                                        Las categorías inactivas no se mostrarán en la tienda
-                                    </small>
-                                </div>
+                                )}
                             </div>
 
                             <Divider />
@@ -244,11 +289,19 @@ const CrearCategoriaPage: React.FC = () => {
                                     disabled={loading}
                                 />
                                 <Button
-                                    label={loading ? 'Creando...' : 'Crear Categoría'}
+                                    label={
+                                        loading
+                                            ? isAdmin
+                                                ? 'Creando...'
+                                                : 'Enviando...'
+                                            : isAdmin
+                                                ? 'Crear Categoría'
+                                                : 'Solicitar Categoría'
+                                    }
                                     icon={loading ? undefined : 'pi pi-check'}
                                     className="p-button-success"
                                     type="submit"
-                                    disabled={loading}
+                                    disabled={loading || limiteAlcanzado}
                                 >
                                     {loading && <ProgressSpinner style={{ width: '20px', height: '20px' }} className="mr-2" />}
                                 </Button>
@@ -265,21 +318,23 @@ const CrearCategoriaPage: React.FC = () => {
                             <h3 className="text-primary font-bold mb-3">Información</h3>
                             <div className="text-left">
                                 <div className="mb-3">
-                                    <strong className="text-primary">Nombre:</strong>
+                                    <strong className="text-primary">Nombre único:</strong>
                                     <p className="text-600 mt-1 mb-0">
-                                        Debe ser único y descriptivo. Ejemplo: &quot;Smartphones&quot;, &quot;Ropa Deportiva&quot;
+                                        Debe ser descriptivo y no duplicar categorías existentes (tildes y mayúsculas se normalizan). Ejemplo: &quot;Artesanías&quot;, &quot;Lácteos&quot;.
                                     </p>
                                 </div>
                                 <div className="mb-3">
                                     <strong className="text-primary">Descripción:</strong>
                                     <p className="text-600 mt-1 mb-0">
-                                        Ayuda a los clientes y empleados a entender el tipo de productos
+                                        Ayuda al administrador y a los clientes a entender qué productos agrupa.
                                     </p>
                                 </div>
                                 <div>
-                                    <strong className="text-primary">Estado:</strong>
+                                    <strong className="text-primary">Flujo de aprobación:</strong>
                                     <p className="text-600 mt-1 mb-0">
-                                        Solo las categorías activas aparecen en la tienda
+                                        {isAdmin
+                                            ? 'Las categorías creadas por administración se aprueban inmediatamente.'
+                                            : 'Al enviarla quedará pendiente hasta que el administrador la apruebe para el catálogo público.'}
                                     </p>
                                 </div>
                             </div>

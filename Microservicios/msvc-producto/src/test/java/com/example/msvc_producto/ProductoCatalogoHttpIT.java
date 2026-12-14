@@ -7,6 +7,7 @@ import com.example.msvc_producto.application.dto.ProductoListadoDto;
 import com.example.msvc_producto.application.service.ProductoCatalogoInvalidacionService;
 import com.example.msvc_producto.domain.model.Categoria;
 import com.example.msvc_producto.domain.model.Empresa;
+import com.example.msvc_producto.domain.model.EstadoCategoria;
 import com.example.msvc_producto.domain.model.Producto;
 import com.example.msvc_producto.domain.repository.CategoriaRepository;
 import com.example.msvc_producto.domain.service.CategoriaService;
@@ -233,7 +234,7 @@ class ProductoCatalogoHttpIT {
         assertThat(first.size()).isGreaterThan(0);
         assertThat(second).isEqualTo(first);
         assertThat(redisTemplate.opsForValue().get(cacheKey)).isNotBlank();
-        verify(categoriaRepository, times(1)).findAll();
+        verify(categoriaRepository, times(1)).findByEstado(EstadoCategoria.APROBADA);
     }
 
     @Test
@@ -261,7 +262,7 @@ class ProductoCatalogoHttpIT {
 
         assertThat(fallback).isEqualTo(first);
         assertThat(redisTemplate.opsForValue().get(GENERATION_KEY)).isNotEqualTo(oldGeneration);
-        verify(categoriaRepository, times(2)).findAll();
+        verify(categoriaRepository, times(2)).findByEstado(EstadoCategoria.APROBADA);
     }
 
     @Test

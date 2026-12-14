@@ -66,7 +66,7 @@ public class CategoriaCatalogoQueryService {
     }
 
     public CategoriaResponseDto obtenerCategoriaPorId(Long id) {
-        Supplier<CategoriaResponseDto> source = () -> categoriaMapper.toDto(categoriaService.obtenerCategoriaPorId(id));
+        Supplier<CategoriaResponseDto> source = () -> categoriaMapper.toDto(categoriaService.obtenerCategoriaAprobadaPorId(id));
         if (!cacheHabilitado) {
             return source.get();
         }

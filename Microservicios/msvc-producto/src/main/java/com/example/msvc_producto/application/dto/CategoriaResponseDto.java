@@ -7,6 +7,10 @@ public class CategoriaResponseDto {
     private String nombre;
     private String descripcion;
     private Boolean activo;
+    private String estado;
+    private Long creadaPorEmpresaId;
+    private String creadaPorEmpresaNombre;
+    private String motivoRechazo;
     private LocalDateTime fechaCreacion;
     private LocalDateTime fechaActualizacion;
 
@@ -61,5 +65,37 @@ public class CategoriaResponseDto {
 
     public void setFechaActualizacion(LocalDateTime fechaActualizacion) {
         this.fechaActualizacion = fechaActualizacion;
+    }
+
+    public String getEstado() {
+        return estado;
+    }
+
+    public void setEstado(String estado) {
+        this.estado = estado;
+    }
+
+    public Long getCreadaPorEmpresaId() {
+        return creadaPorEmpresaId;
+    }
+
+    public void setCreadaPorEmpresaId(Long creadaPorEmpresaId) {
+        this.creadaPorEmpresaId = creadaPorEmpresaId;
+    }
+
+    public String getCreadaPorEmpresaNombre() {
+        return creadaPorEmpresaNombre;
+    }
+
+    public void setCreadaPorEmpresaNombre(String creadaPorEmpresaNombre) {
+        this.creadaPorEmpresaNombre = creadaPorEmpresaNombre;
+    }
+
+    public String getMotivoRechazo() {
+        return motivoRechazo;
+    }
+
+    public void setMotivoRechazo(String motivoRechazo) {
+        this.motivoRechazo = motivoRechazo;
     }
 }

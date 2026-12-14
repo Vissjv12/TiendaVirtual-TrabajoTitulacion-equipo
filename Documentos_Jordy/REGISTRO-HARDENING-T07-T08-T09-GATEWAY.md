@@ -19,10 +19,9 @@
     - `GET /api/movimientos/inventario/{inventarioId}` y `GET /api/movimientos/inventario/{inventarioId}/paginado`: restringidos a `ROLE_ADMIN` o `ROLE_EMP` dueño (`canManageInventario`).
     - `GET /api/movimientos/paginado`: exige `ROLE_ADMIN` o `ROLE_EMP`; para `ROLE_EMP` valida `inventarioId` / `inventarioIds` propios y rechaza con `AccessDeniedException` (`403`) consultas globales sin filtro o inventarios ajenos (compatible con `MovimientosTab.tsx`).
     - `GET /api/movimientos` (listado completo sin paginar): restringido a `@PreAuthorize("hasAuthority('ROLE_ADMIN')")`.
-- **Creación de categorías restringida a `ROLE_ADMIN`:**
-  - **`Microservicios/msvc-producto/src/main/java/com/example/msvc_producto/presentation/controller/CategoriaController.java`**: `POST /api/categorias` pasó de `hasAnyAuthority('ROLE_ADMIN', 'ROLE_EMP')` a `@PreAuthorize("hasAuthority('ROLE_ADMIN')")`.
-  - **`avalon-react-10.1.0/app/(full-page)/emprendedor/categorias/page.tsx`**: se ocultó el botón `"Nueva Categoría"` para usuarios que no sean administradores (`{isAdmin && ...}`).
-  - **`avalon-react-10.1.0/app/(full-page)/emprendedor/categorias/crear/page.tsx`**: se añadió verificación de rol (`authService.isAdmin()`) con redirección a `/emprendedor/categorias` si accede un no administrador.
+- **Creación de categorías restringida a `ROLE_ADMIN` (evolución posterior en `REQ-08`–`REQ-10`):**
+  - En T07 inicial (`feature/hardening-t07-t08-t09-gateway`), `POST /api/categorias` se restringió exclusivamente a `ROLE_ADMIN`.
+  - **Actualización posterior (`feature/solicitud-aprobacion-categorias`, `REQ-08` a `REQ-10`):** T07 evoluciona a **solicitud controlada con aprobación administrativa**. `ROLE_EMP` puede invocar `POST /api/categorias` creando únicamente registros en estado `PENDIENTE` (vinculados a `creada_por_empresa_id` del JWT, sin duplicados normalizados y con límite de `5` pendientes simultáneas). El catálogo público (`GET /api/categorias`, `/paginado`, `/{id}`) filtra solo categorías `APROBADA`; `PUT/DELETE`, `GET /api/categorias/pendientes`, `PUT /api/categorias/{id}/aprobar` y `PUT /api/categorias/{id}/rechazar` permanecen exclusivos de `ROLE_ADMIN`, con invalidación automática de caché Valkey.
 
 ### 1.2 T08 — Reducción de superficie expuesta (Swagger OpenAPI y `@CrossOrigin`)
 - **Deshabilitación por defecto y restricción de Swagger/OpenAPI en los 4 microservicios:**

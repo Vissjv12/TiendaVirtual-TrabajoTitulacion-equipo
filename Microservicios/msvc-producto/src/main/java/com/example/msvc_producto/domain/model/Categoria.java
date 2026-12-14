@@ -7,6 +7,9 @@ public class Categoria {
     private String nombre;
     private String descripcion;
     private Boolean activo;
+    private EstadoCategoria estado = EstadoCategoria.APROBADA;
+    private Long creadaPorEmpresaId;
+    private String motivoRechazo;
     private LocalDateTime fechaCreacion;
     private LocalDateTime fechaActualizacion;
 
@@ -72,5 +75,29 @@ public class Categoria {
 
     public void setFechaActualizacion(LocalDateTime fechaActualizacion) {
         this.fechaActualizacion = fechaActualizacion;
+    }
+
+    public EstadoCategoria getEstado() {
+        return estado;
+    }
+
+    public void setEstado(EstadoCategoria estado) {
+        this.estado = estado;
+    }
+
+    public Long getCreadaPorEmpresaId() {
+        return creadaPorEmpresaId;
+    }
+
+    public void setCreadaPorEmpresaId(Long creadaPorEmpresaId) {
+        this.creadaPorEmpresaId = creadaPorEmpresaId;
+    }
+
+    public String getMotivoRechazo() {
+        return motivoRechazo;
+    }
+
+    public void setMotivoRechazo(String motivoRechazo) {
+        this.motivoRechazo = motivoRechazo;
     }
 }

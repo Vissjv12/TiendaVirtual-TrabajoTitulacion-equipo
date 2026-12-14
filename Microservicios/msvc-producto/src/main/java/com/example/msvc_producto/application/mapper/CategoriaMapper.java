@@ -3,9 +3,8 @@ package com.example.msvc_producto.application.mapper;
 import com.example.msvc_producto.application.dto.CategoriaRequestDto;
 import com.example.msvc_producto.application.dto.CategoriaResponseDto;
 import com.example.msvc_producto.domain.model.Categoria;
+import com.example.msvc_producto.domain.model.EstadoCategoria;
 import org.springframework.stereotype.Component;
-
-import java.time.LocalDateTime;
 
 @Component
 public class CategoriaMapper {
@@ -30,6 +29,9 @@ public class CategoriaMapper {
         dto.setNombre(entity.getNombre());
         dto.setDescripcion(entity.getDescripcion());
         dto.setActivo(entity.getActivo());
+        dto.setEstado(entity.getEstado() != null ? entity.getEstado().name() : EstadoCategoria.APROBADA.name());
+        dto.setCreadaPorEmpresaId(entity.getCreadaPorEmpresaId());
+        dto.setMotivoRechazo(entity.getMotivoRechazo());
         dto.setFechaCreacion(entity.getFechaCreacion());
         dto.setFechaActualizacion(entity.getFechaActualizacion());
         return dto;

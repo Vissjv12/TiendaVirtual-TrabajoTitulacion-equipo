@@ -170,15 +170,35 @@ class ProductoControllerApiAuthorizationTest {
     }
 
     @Test
-    void emprendedorNoPuedeCrearCategoria() throws Exception {
+    void emprendedorPuedeSolicitarCategoriaPendienteConSuEmpresaYNoAprobar() throws Exception {
+        Categoria categoria = new Categoria();
+        categoria.setId(15L);
+        CategoriaResponseDto dto = new CategoriaResponseDto();
+        dto.setId(15L);
+        dto.setEstado("PENDIENTE");
+        dto.setCreadaPorEmpresaId(2L);
+        when(categoriaMapper.toEntity(any())).thenReturn(categoria);
+        when(productoAuthorizationService.getAuthenticatedCompanyId(any())).thenReturn(java.util.Optional.of(2L));
+        when(categoriaService.solicitarCategoria(any(), eq(2L))).thenReturn(categoria);
+        when(categoriaMapper.toDto(any())).thenReturn(dto);
+
         mockMvc.perform(post("/api/categorias")
                         .with(jwt().jwt(token -> token.claim("empresaId", 2L))
                                 .authorities(new SimpleGrantedAuthority("ROLE_EMP")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(CATEGORIA_VALIDA))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/categorias")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(CATEGORIA_VALIDA))
                 .andExpect(status().isForbidden());
 
-        verifyNoInteractions(categoriaService);
+        mockMvc.perform(put("/api/categorias/1/aprobar")
+                        .with(jwt().jwt(token -> token.claim("empresaId", 2L))
+                                .authorities(new SimpleGrantedAuthority("ROLE_EMP"))))
+                .andExpect(status().isForbidden());
     }
 
     @Test

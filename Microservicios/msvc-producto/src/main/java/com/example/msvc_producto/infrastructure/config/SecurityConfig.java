@@ -18,9 +18,11 @@ import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Resource Server JWT for A-03. Public catalog reads remain anonymous; product
- * writes require role and company checks, company/category writes require admin,
- * and Actuator metrics are restricted to administrators.
+ * Resource Server JWT for A-03 / REQ-08..REQ-10. Public catalog reads remain
+ * anonymous; product writes require role and company checks, categories allow
+ * controlled entrepreneur requests (PENDIENTE) with admin approval, company
+ * writes require admin/contact ownership, and Actuator metrics are restricted
+ * to administrators.
  */
 @Configuration
 @EnableMethodSecurity
@@ -42,6 +44,11 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/api-docs/**", "/v3/api-docs/**").hasAuthority("ROLE_ADMIN")
                         // Ids de productos por empresa (T07): uso interno de autorización, nunca anónimo
                         .requestMatchers(HttpMethod.GET, "/api/productos/empresa/*/ids").authenticated()
+                        // Solicitudes y aprobación de categorías (REQ-08 / REQ-09)
+                        .requestMatchers(HttpMethod.GET, "/api/categorias/pendientes",
+                                "/api/categorias/mis-solicitudes", "/api/categorias/disponibles").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/categorias/*/aprobar",
+                                "/api/categorias/*/rechazar").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/productos", "/api/categorias", "/api/empresas").authenticated()
                         .requestMatchers(HttpMethod.PUT, "/api/productos/*", "/api/categorias/*", "/api/empresas/*",
                                 "/api/empresas/*/contacto").authenticated()

@@ -1,5 +1,6 @@
 import authService from './authService';
 import { GATEWAY_API_URL, PageResponse, PaginationParams, buildPaginationQuery } from './apiConfig';
+import { EstadoCategoria } from './categoriaAprobacion';
 const API_BASE_URL = GATEWAY_API_URL;
 
 // =====================================
@@ -10,6 +11,10 @@ export interface Categoria {
     nombre: string;
     descripcion: string;
     activo: boolean;
+    estado?: EstadoCategoria;
+    creadaPorEmpresaId?: number | null;
+    creadaPorEmpresaNombre?: string | null;
+    motivoRechazo?: string | null;
     fechaCreacion: string;
     fechaActualizacion: string;
 }
@@ -162,6 +167,43 @@ class CategoriasEmpresasService {
     async eliminarCategoria(id: number): Promise<ApiResponse<void>> {
         return this.makeRequest<void>(`/categorias/${id}`, {
             method: 'DELETE',
+        });
+    }
+
+    async solicitarCategoria(categoria: Pick<CategoriaRequest, 'nombre' | 'descripcion'>): Promise<ApiResponse<Categoria>> {
+        return this.makeRequest<Categoria>('/categorias', {
+            method: 'POST',
+            body: JSON.stringify({
+                nombre: categoria.nombre,
+                descripcion: categoria.descripcion
+            }),
+        });
+    }
+
+    async obtenerCategoriasPendientes(): Promise<ApiResponse<Categoria[]>> {
+        return this.makeRequest<Categoria[]>('/categorias/pendientes');
+    }
+
+    async obtenerMisSolicitudesCategorias(): Promise<ApiResponse<Categoria[]>> {
+        return this.makeRequest<Categoria[]>('/categorias/mis-solicitudes');
+    }
+
+    async obtenerCategoriasDisponibles(): Promise<ApiResponse<Categoria[]>> {
+        return this.makeRequest<Categoria[]>('/categorias/disponibles');
+    }
+
+    async aprobarCategoria(id: number): Promise<ApiResponse<Categoria>> {
+        return this.makeRequest<Categoria>(`/categorias/${id}/aprobar`, {
+            method: 'PUT',
+        });
+    }
+
+    async rechazarCategoria(id: number, motivo?: string): Promise<ApiResponse<Categoria>> {
+        return this.makeRequest<Categoria>(`/categorias/${id}/rechazar`, {
+            method: 'PUT',
+            body: JSON.stringify({
+                motivo: motivo?.trim() || undefined
+            }),
         });
     }
 

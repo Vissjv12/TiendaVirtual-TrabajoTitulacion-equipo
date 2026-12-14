@@ -1,5 +1,6 @@
 package com.example.msvc_producto.infrastructure.persistence.entity;
 
+import com.example.msvc_producto.domain.model.EstadoCategoria;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -21,6 +22,16 @@ public class CategoriaEntity {
 
     @Column(nullable = false)
     private Boolean activo;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado", nullable = false, length = 20)
+    private EstadoCategoria estado = EstadoCategoria.APROBADA;
+
+    @Column(name = "creada_por_empresa_id")
+    private Long creadaPorEmpresaId;
+
+    @Column(name = "motivo_rechazo", length = 255)
+    private String motivoRechazo;
 
     @Column(name = "fecha_creacion", nullable = false)
     private LocalDateTime fechaCreacion;
@@ -86,5 +97,29 @@ public class CategoriaEntity {
 
     public void setProductos(List<ProductoEntity> productos) {
         this.productos = productos;
+    }
+
+    public EstadoCategoria getEstado() {
+        return estado;
+    }
+
+    public void setEstado(EstadoCategoria estado) {
+        this.estado = estado;
+    }
+
+    public Long getCreadaPorEmpresaId() {
+        return creadaPorEmpresaId;
+    }
+
+    public void setCreadaPorEmpresaId(Long creadaPorEmpresaId) {
+        this.creadaPorEmpresaId = creadaPorEmpresaId;
+    }
+
+    public String getMotivoRechazo() {
+        return motivoRechazo;
+    }
+
+    public void setMotivoRechazo(String motivoRechazo) {
+        this.motivoRechazo = motivoRechazo;
     }
 }
